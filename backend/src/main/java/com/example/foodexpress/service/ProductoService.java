@@ -1,8 +1,15 @@
 package com.example.foodexpress.service;
 
+import com.example.foodexpress.entity.DetalleCarrito;
+import com.example.foodexpress.entity.DetallePedido;
 import com.example.foodexpress.entity.Producto;
+import com.example.foodexpress.entity.ProductoIngrediente;
+import com.example.foodexpress.repository.DetalleCarritoRepository;
+import com.example.foodexpress.repository.DetallePedidoRepository;
+import com.example.foodexpress.repository.ProductoIngredienteRepository;
 import com.example.foodexpress.repository.ProductoRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -10,33 +17,69 @@ import java.util.Optional;
 @Service
 public class ProductoService {
 
-    private final ProductoRepository repo;
+    private final ProductoRepository repository;
+    private final ProductoIngredienteRepository productoIngredienteRepository;
+    private final DetallePedidoRepository detallePedidoRepository;
+    private final DetalleCarritoRepository detalleCarritoRepository;
 
-    public ProductoService(ProductoRepository repo) {
-        this.repo = repo;
+    public ProductoService(
+            ProductoRepository repository,
+            ProductoIngredienteRepository productoIngredienteRepository,
+            DetallePedidoRepository detallePedidoRepository,
+            DetalleCarritoRepository detalleCarritoRepository) {
+        this.repository = repository;
+        this.productoIngredienteRepository = productoIngredienteRepository;
+        this.detallePedidoRepository = detallePedidoRepository;
+        this.detalleCarritoRepository = detalleCarritoRepository;
     }
 
     public List<Producto> listar() {
-        return repo.findAll();
+        return repository.findAll();
     }
 
     public Optional<Producto> obtenerPorId(Long id) {
-        return repo.findById(id);
+        return repository.findById(id);
     }
 
     public Producto guardar(Producto producto) {
-        return repo.save(producto);
+        return repository.save(producto);
     }
 
     public Optional<Producto> actualizar(Long id, Producto producto) {
-        if (!repo.existsById(id)) return Optional.empty();
-        producto.setIdProducto(id);
-        return Optional.of(repo.save(producto));
+        return repository.findById(id).map(existente -> {
+            producto.setIdProducto(id);
+            return repository.save(producto);
+        });
     }
 
+    @Transactional
     public boolean eliminar(Long id) {
-        if (!repo.existsById(id)) return false;
-        repo.deleteById(id);
+        if (!repository.existsById(id)) {
+            return false;
+        }
+
+        List<ProductoIngrediente> ings = productoIngredienteRepository.findAll()
+                .stream()
+                .filter(pi -> id.equals(pi.getIdProducto()))
+                .toList();
+        productoIngredienteRepository.deleteAll(ings);
+
+        List<DetalleCarrito> carritos = detalleCarritoRepository.findAll()
+                .stream()
+                .filter(dc -> id.equals(dc.getIdProducto()))
+                .toList();
+        detalleCarritoRepository.deleteAll(carritos);
+
+        List<DetallePedido> detalles = detallePedidoRepository.findAll()
+                .stream()
+                .filter(dp -> id.equals(dp.getIdProducto()))
+                .toList();
+        for (DetallePedido dp : detalles) {
+            dp.setIdProducto(null);
+        }
+        detallePedidoRepository.saveAll(detalles);
+
+        repository.deleteById(id);
         return true;
     }
 }
