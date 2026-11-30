@@ -1,17 +1,48 @@
 package com.example.foodexpress.controller;
+
 import com.example.foodexpress.entity.ProductoIngrediente;
-import com.example.foodexpress.repository.ProductoIngredienteRepository;
+import com.example.foodexpress.service.ProductoIngredienteService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
+
 @RestController
 @RequestMapping("/api/producto-ingredientes")
-@CrossOrigin(origins="http://localhost:5173")
 public class ProductoIngredienteController {
- private final ProductoIngredienteRepository repository;
- public ProductoIngredienteController(ProductoIngredienteRepository repository) { this.repository = repository; }
- @GetMapping public List<ProductoIngrediente> listar() { return repository.findAll(); }
- @GetMapping("/{id}") public ProductoIngrediente buscar(@PathVariable Long id) { return repository.findById(id).orElseThrow(); }
- @PostMapping public ProductoIngrediente crear(@RequestBody ProductoIngrediente objeto) { return repository.save(objeto); }
- @PutMapping("/{id}") public ProductoIngrediente actualizar(@PathVariable Long id, @RequestBody ProductoIngrediente objeto) { objeto.setIdProductoIngrediente(id); return repository.save(objeto); }
- @DeleteMapping("/{id}") public void eliminar(@PathVariable Long id) { repository.deleteById(id); }
+
+ private final ProductoIngredienteService service;
+
+ public ProductoIngredienteController(ProductoIngredienteService service) {
+  this.service = service;
+ }
+
+ @GetMapping
+ public List<ProductoIngrediente> listar() {
+  return service.listar();
+ }
+
+ @GetMapping("/{id}")
+ public ResponseEntity<ProductoIngrediente> obtener(@PathVariable Long id) {
+  return service.obtenerPorId(id)
+          .map(ResponseEntity::ok)
+          .orElse(ResponseEntity.notFound().build());
+ }
+
+ @PostMapping
+ public ProductoIngrediente crear(@RequestBody ProductoIngrediente productoIngrediente) {
+  return service.guardar(productoIngrediente);
+ }
+
+ @PutMapping("/{id}")
+ public ResponseEntity<ProductoIngrediente> actualizar(@PathVariable Long id, @RequestBody ProductoIngrediente productoIngrediente) {
+  return service.actualizar(id, productoIngrediente)
+          .map(ResponseEntity::ok)
+          .orElse(ResponseEntity.notFound().build());
+ }
+
+ @DeleteMapping("/{id}")
+ public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+  return service.eliminar(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+ }
 }

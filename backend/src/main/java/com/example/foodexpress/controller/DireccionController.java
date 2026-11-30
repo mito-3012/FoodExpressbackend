@@ -1,17 +1,48 @@
 package com.example.foodexpress.controller;
+
 import com.example.foodexpress.entity.Direccion;
-import com.example.foodexpress.repository.DireccionRepository;
+import com.example.foodexpress.service.DireccionService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
+
 @RestController
 @RequestMapping("/api/direcciones")
-@CrossOrigin(origins="http://localhost:5173")
 public class DireccionController {
- private final DireccionRepository repository;
- public DireccionController(DireccionRepository repository) { this.repository = repository; }
- @GetMapping public List<Direccion> listar() { return repository.findAll(); }
- @GetMapping("/{id}") public Direccion buscar(@PathVariable Long id) { return repository.findById(id).orElseThrow(); }
- @PostMapping public Direccion crear(@RequestBody Direccion objeto) { return repository.save(objeto); }
- @PutMapping("/{id}") public Direccion actualizar(@PathVariable Long id, @RequestBody Direccion objeto) { objeto.setIdDireccion(id); return repository.save(objeto); }
- @DeleteMapping("/{id}") public void eliminar(@PathVariable Long id) { repository.deleteById(id); }
+
+ private final DireccionService service;
+
+ public DireccionController(DireccionService service) {
+  this.service = service;
+ }
+
+ @GetMapping
+ public List<Direccion> listar() {
+  return service.listar();
+ }
+
+ @GetMapping("/{id}")
+ public ResponseEntity<Direccion> obtener(@PathVariable Long id) {
+  return service.obtenerPorId(id)
+          .map(ResponseEntity::ok)
+          .orElse(ResponseEntity.notFound().build());
+ }
+
+ @PostMapping
+ public Direccion crear(@RequestBody Direccion direccion) {
+  return service.guardar(direccion);
+ }
+
+ @PutMapping("/{id}")
+ public ResponseEntity<Direccion> actualizar(@PathVariable Long id, @RequestBody Direccion direccion) {
+  return service.actualizar(id, direccion)
+          .map(ResponseEntity::ok)
+          .orElse(ResponseEntity.notFound().build());
+ }
+
+ @DeleteMapping("/{id}")
+ public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+  return service.eliminar(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+ }
 }
