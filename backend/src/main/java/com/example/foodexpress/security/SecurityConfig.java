@@ -33,12 +33,24 @@ public class SecurityConfig {
                 .cors(cors -> {})
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Documentación Swagger y autenticación pública
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/usuarios/login", "/api/usuarios/registro").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/categorias/**", "/api/restaurantes/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasRole("ADMIN")
+                        // Catálogo público (lectura)
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/productos/**",
+                                "/api/categorias/**",
+                                "/api/restaurantes/**",
+                                "/api/ingredientes/**",
+                                "/api/producto-ingredientes/**"
+                        ).permitAll()
+                        // Carrito accesible para invitados antes de iniciar sesión
+                        .requestMatchers("/api/carritos/**", "/api/detalle-carritos/**").permitAll()
+                        // Gestión de catálogo exclusiva para ADMIN
+                        .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias/**", "/api/restaurantes/**", "/api/ingredientes/**", "/api/producto-ingredientes/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/productos/**", "/api/categorias/**", "/api/restaurantes/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/productos/**", "/api/categorias/**", "/api/restaurantes/**").hasRole("ADMIN")
+                        // Pedidos, direcciones, pagos y usuarios requieren sesión JWT
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
