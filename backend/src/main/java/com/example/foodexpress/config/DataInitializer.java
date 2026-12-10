@@ -5,6 +5,7 @@ import com.example.foodexpress.repository.*;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,7 +20,8 @@ public class DataInitializer {
             CategoriaRepository categoriaRepo,
             ProductoRepository productoRepo,
             IngredienteRepository ingredienteRepo,
-            ProductoIngredienteRepository prodIngRepo
+            ProductoIngredienteRepository prodIngRepo,
+            PasswordEncoder passwordEncoder
     ) {
         return args -> {
             if (usuarioRepo.count() == 0) {
@@ -27,7 +29,7 @@ public class DataInitializer {
                 admin.setNombre("Admin");
                 admin.setApellido("FoodExpress");
                 admin.setCorreo("admin@foodexpress.cl");
-                admin.setPassword("admin123");
+                admin.setPassword(passwordEncoder.encode("admin123"));
                 admin.setTelefono("+56911111111");
                 admin.setRol("ADMIN");
                 usuarioRepo.save(admin);
@@ -36,7 +38,7 @@ public class DataInitializer {
                 cliente.setNombre("Juan");
                 cliente.setApellido("Pérez");
                 cliente.setCorreo("cliente@foodexpress.cl");
-                cliente.setPassword("cliente123");
+                cliente.setPassword(passwordEncoder.encode("cliente123"));
                 cliente.setTelefono("+56922222222");
                 cliente.setRol("CLIENTE");
                 usuarioRepo.save(cliente);
@@ -76,7 +78,6 @@ public class DataInitializer {
                 catPostre.setImagen("https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600");
                 catPostre = categoriaRepo.save(catPostre);
 
-                // Helper to create ingredients & link them
                 // 1. Hamburguesas
                 Producto p1 = crearProd(productoRepo, "Hamburguesa Clásica Cheddar",
                         "Pan brioche tostado, carne de vacuno 180g a la parrilla, doble queso cheddar fundido, lechuga hidropónica, tomate fresco y salsa de la casa.",
